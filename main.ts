@@ -1,4 +1,4 @@
-// Last Light Angler — hand-in program (Node 22, standard library only).
+// Sunbreak Angler — hand-in program (Node 22, standard library only).
 // The game is the static site under game/ beside this file: plain HTML and
 // ES modules, no build step, no network. This program copies game/ and
 // screenshots/ into the output directory (/output in the grader,
