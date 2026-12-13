@@ -1,132 +1,137 @@
-// fish-art.js — every fish is drawn from its species data: body shape,
-// colours and pattern, so a Lantern Pike never looks like a Pebble Minnow.
-// One function draws silhouettes underwater, the hooked fish thrashing at
-// the surface, and the big portrait on the catch card.
+// Sunbreak Angler — hand-drawn fish. One painter, every species: body shape
+// from the catalogue, pattern painted on, fins and tail that beat with `wig`.
 
-export function drawFish(ctx, sp, x, y, len, flip, t, opts = {}) {
-  const [main, belly, fin, pattern] = sp.body;
-  const h = len * (sp.shape === 'deep' ? 0.52 : sp.shape === 'round' ? 0.5
-    : sp.shape === 'eel' ? 0.2 : sp.shape === 'long' ? 0.26
-    : sp.shape === 'slim' ? 0.3 : 0.38);
-  const wag = Math.sin(t * (opts.thrash ? 14 : 5) + (opts.phase || 0));
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(flip ? -1 : 1, 1);
-  if (opts.silhouette) ctx.globalAlpha = opts.alpha ?? 0.55;
-  const col = (c) => (opts.silhouette ? '#0a2e42' : c);
+function bodyPath(ctx, shape, L, H) {
+  ctx.beginPath();
+  if (shape === 'eel') {
+    ctx.moveTo(-L * 0.55, 0);
+    ctx.bezierCurveTo(-L * 0.2, -H * 0.55, L * 0.15, H * 0.5, L * 0.5, -H * 0.1);
+    ctx.bezierCurveTo(L * 0.15, H * 0.95, -L * 0.2, -H * 0.1, -L * 0.55, H * 0.28);
+  } else if (shape === 'flat') {
+    ctx.moveTo(-L * 0.5, 0);
+    ctx.bezierCurveTo(-L * 0.25, -H * 0.95, L * 0.3, -H * 0.9, L * 0.52, -H * 0.08);
+    ctx.bezierCurveTo(L * 0.3, H * 0.75, -L * 0.25, H * 0.85, -L * 0.5, 0);
+  } else if (shape === 'long') {
+    ctx.moveTo(-L * 0.52, 0);
+    ctx.bezierCurveTo(-L * 0.2, -H * 0.62, L * 0.28, -H * 0.55, L * 0.54, -H * 0.05);
+    ctx.bezierCurveTo(L * 0.28, H * 0.55, -L * 0.2, H * 0.62, -L * 0.52, 0);
+  } else { // round, cat, koi
+    ctx.moveTo(-L * 0.5, 0);
+    ctx.bezierCurveTo(-L * 0.22, -H * 0.95, L * 0.3, -H * 0.85, L * 0.53, -H * 0.06);
+    ctx.bezierCurveTo(L * 0.3, H * 0.8, -L * 0.22, H * 0.9, -L * 0.5, 0);
+  }
+  ctx.closePath();
+}
 
+function tailFin(ctx, sp, L, H, wig) {
+  const sway = Math.sin(wig) * H * 0.22;
+  ctx.fillStyle = sp.mark;
+  ctx.globalAlpha = 0.85;
+  ctx.beginPath();
+  ctx.moveTo(-L * 0.46, 0);
   if (sp.shape === 'eel') {
-    ctx.strokeStyle = col(main); ctx.lineCap = 'round';
-    ctx.lineWidth = h * 0.9;
-    ctx.beginPath();
-    for (let i = 0; i <= 10; i++) {
-      const px = -len / 2 + (i / 10) * len;
-      const py = Math.sin(i * 1.1 + t * 6) * h * 0.55;
-      i === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-    }
-    ctx.stroke();
-    ctx.fillStyle = col(belly);
-    ctx.beginPath(); ctx.arc(len / 2 - h * 0.2, Math.sin(11 + t * 6) * h * 0.4, h * 0.32, 0, 7); ctx.fill();
+    ctx.quadraticCurveTo(-L * 0.72, sway - H * 0.3, -L * 0.8, sway);
+    ctx.quadraticCurveTo(-L * 0.72, sway + H * 0.3, -L * 0.46, H * 0.12);
   } else {
-    // tail fin, wagging
-    ctx.fillStyle = col(fin);
-    ctx.beginPath();
-    ctx.moveTo(-len * 0.38, 0);
-    ctx.lineTo(-len * 0.62, -h * 0.62 + wag * h * 0.18);
-    ctx.lineTo(-len * 0.55, wag * h * 0.1);
-    ctx.lineTo(-len * 0.62, h * 0.62 + wag * h * 0.18);
-    ctx.closePath(); ctx.fill();
-    // dorsal fin
-    ctx.beginPath();
-    ctx.moveTo(-len * 0.18, -h * 0.42);
-    ctx.quadraticCurveTo(len * 0.02, -h * 0.85, len * 0.2, -h * 0.4);
-    ctx.closePath(); ctx.fill();
-    // body
-    const g = ctx.createLinearGradient(0, -h / 2, 0, h / 2);
-    g.addColorStop(0, col(main)); g.addColorStop(0.65, col(main));
-    g.addColorStop(1, col(belly));
-    ctx.fillStyle = g;
-    ctx.beginPath();
-    ctx.moveTo(-len * 0.42, 0);
-    ctx.quadraticCurveTo(-len * 0.1, -h * 0.62, len * 0.28, -h * 0.34);
-    ctx.quadraticCurveTo(len * 0.52, -h * 0.12, len * 0.52, 0);
-    ctx.quadraticCurveTo(len * 0.52, h * 0.16, len * 0.26, h * 0.38);
-    ctx.quadraticCurveTo(-len * 0.12, h * 0.6, -len * 0.42, 0);
-    ctx.fill();
-    // patterns, clipped to the body
-    if (!opts.silhouette && pattern !== 'none') {
-      ctx.save(); ctx.clip();
-      if (pattern === 'stripes' || pattern === 'bands') {
-        ctx.fillStyle = fin; ctx.globalAlpha *= 0.75;
-        const n = pattern === 'stripes' ? 5 : 4;
-        for (let i = 0; i < n; i++) {
-          const px = -len * 0.3 + i * len * 0.16;
-          ctx.beginPath();
-          ctx.moveTo(px, -h * 0.6); ctx.lineTo(px + len * 0.07, -h * 0.6);
-          ctx.lineTo(px + len * 0.02, h * 0.6); ctx.lineTo(px - len * 0.05, h * 0.6);
-          ctx.closePath(); ctx.fill();
-        }
-      } else if (pattern === 'spots') {
-        ctx.fillStyle = fin; ctx.globalAlpha *= 0.8;
-        for (let i = 0; i < 9; i++) {
-          const px = -len * 0.32 + ((i * 37) % 70) / 100 * len;
-          const py = -h * 0.3 + ((i * 53) % 60) / 100 * h;
-          ctx.beginPath(); ctx.arc(px, py, h * 0.11, 0, 7); ctx.fill();
-        }
-      } else if (pattern === 'glow') {
-        ctx.fillStyle = '#ffe9a3';
-        for (let i = 0; i < 7; i++) {
-          const px = -len * 0.34 + i * len * 0.12;
-          ctx.beginPath(); ctx.arc(px, Math.sin(i * 2 + t * 3) * h * 0.12, h * 0.09, 0, 7); ctx.fill();
-        }
-      }
-      ctx.restore();
+    ctx.lineTo(-L * 0.78, -H * 0.62 + sway);
+    ctx.quadraticCurveTo(-L * 0.66, sway, -L * 0.78, H * 0.62 + sway);
+  }
+  ctx.closePath(); ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+function paintPattern(ctx, sp, L, H) {
+  ctx.save();
+  bodyPath(ctx, sp.shape, L, H); ctx.clip();
+  // pale belly
+  ctx.fillStyle = sp.belly; ctx.globalAlpha = 0.75;
+  ctx.beginPath(); ctx.ellipse(L * 0.05, H * 0.62, L * 0.55, H * 0.55, 0, 0, 7); ctx.fill();
+  ctx.globalAlpha = 1;
+  if (sp.pattern === 'stripes') {
+    ctx.fillStyle = sp.mark; ctx.globalAlpha = 0.55;
+    for (let i = 0; i < 5; i++) {
+      const x = -L * 0.34 + i * L * 0.17;
+      ctx.beginPath();
+      ctx.moveTo(x, -H); ctx.quadraticCurveTo(x + L * 0.07, 0, x, H);
+      ctx.lineTo(x + L * 0.075, H); ctx.quadraticCurveTo(x + L * 0.14, 0, x + L * 0.075, -H);
+      ctx.fill();
     }
-    // pectoral fin + gill curve
-    ctx.fillStyle = col(fin); ctx.globalAlpha *= 0.9;
-    ctx.beginPath();
-    ctx.moveTo(len * 0.14, h * 0.12);
-    ctx.quadraticCurveTo(len * 0.02, h * 0.55 + wag * h * 0.08, len * 0.26, h * 0.34);
-    ctx.closePath(); ctx.fill();
-    ctx.globalAlpha = opts.silhouette ? (opts.alpha ?? 0.55) : 1;
-    if (!opts.silhouette) {
-      ctx.strokeStyle = 'rgba(0,0,0,0.25)'; ctx.lineWidth = Math.max(1, h * 0.05);
-      ctx.beginPath();
-      ctx.arc(len * 0.3, 0, h * 0.34, -1.1, 1.1); ctx.stroke();
-      // eye + mouth
-      ctx.fillStyle = '#fff';
-      ctx.beginPath(); ctx.arc(len * 0.38, -h * 0.12, h * 0.13, 0, 7); ctx.fill();
-      ctx.fillStyle = '#14202a';
-      ctx.beginPath(); ctx.arc(len * 0.4, -h * 0.12, h * 0.07, 0, 7); ctx.fill();
-      ctx.strokeStyle = 'rgba(0,0,0,0.45)'; ctx.lineWidth = Math.max(1, h * 0.045);
-      ctx.beginPath();
-      if (opts.thrash) ctx.arc(len * 0.47, h * 0.1, h * 0.1, 0, 7);
-      else { ctx.moveTo(len * 0.44, h * 0.08); ctx.quadraticCurveTo(len * 0.52, h * 0.02, len * 0.5, -h * 0.06); }
-      ctx.stroke();
-      if (sp.id === 'catfish') { // bell whiskers
-        ctx.strokeStyle = belly; ctx.lineWidth = Math.max(1, h * 0.04);
-        for (const s of [-1, 1]) {
-          ctx.beginPath(); ctx.moveTo(len * 0.48, h * 0.05 * s);
-          ctx.quadraticCurveTo(len * 0.72, h * 0.3 * s, len * 0.8, h * 0.12 * s); ctx.stroke();
-        }
-      }
-      if (sp.id === 'angler') { // its candle
-        ctx.strokeStyle = fin; ctx.lineWidth = Math.max(1.5, h * 0.06);
-        ctx.beginPath(); ctx.moveTo(len * 0.3, -h * 0.4);
-        ctx.quadraticCurveTo(len * 0.55, -h * 0.95, len * 0.72, -h * 0.7); ctx.stroke();
-        const fl = 0.85 + Math.sin(t * 9) * 0.15;
-        const rg = ctx.createRadialGradient(len * 0.72, -h * 0.7, 0, len * 0.72, -h * 0.7, h * 0.55 * fl);
-        rg.addColorStop(0, 'rgba(255,233,163,0.95)'); rg.addColorStop(1, 'rgba(255,233,163,0)');
-        ctx.fillStyle = rg;
-        ctx.beginPath(); ctx.arc(len * 0.72, -h * 0.7, h * 0.55 * fl, 0, 7); ctx.fill();
-      }
-      if (sp.rarity === 'legendary') { // moonbell glow halo
-        const rg = ctx.createRadialGradient(0, 0, len * 0.2, 0, 0, len * 0.75);
-        rg.addColorStop(0, 'rgba(255,220,120,0.35)'); rg.addColorStop(1, 'rgba(255,220,120,0)');
-        ctx.fillStyle = rg;
-        ctx.beginPath(); ctx.arc(0, 0, len * 0.75, 0, 7); ctx.fill();
-      }
+    ctx.globalAlpha = 1;
+  } else if (sp.pattern === 'spots' || sp.pattern === 'glowdots') {
+    const glow = sp.pattern === 'glowdots';
+    for (let i = 0; i < 14; i++) {
+      const x = -L * 0.42 + ((i * 37) % 80) / 100 * L;
+      const y = -H * 0.45 + ((i * 53) % 80) / 100 * H;
+      const r = H * (0.07 + (i % 3) * 0.035);
+      if (glow) { ctx.shadowColor = sp.mark; ctx.shadowBlur = 14; }
+      ctx.fillStyle = sp.mark; ctx.globalAlpha = glow ? 0.95 : 0.5;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+    ctx.shadowBlur = 0; ctx.globalAlpha = 1;
+  } else if (sp.pattern === 'patches') {
+    ctx.fillStyle = sp.mark; ctx.globalAlpha = 0.85;
+    for (const [px, py, pr] of [[-0.25,-0.25,0.3],[0.12,0.2,0.36],[0.38,-0.3,0.24],[-0.02,-0.45,0.2]]) {
+      ctx.beginPath(); ctx.ellipse(px * L, py * H, pr * H, pr * H * 0.7, 0.5, 0, 7); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+  // wet sheen along the back
+  const sheen = ctx.createLinearGradient(0, -H, 0, H * 0.2);
+  sheen.addColorStop(0, 'rgba(255,255,255,.5)'); sheen.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = sheen; ctx.fillRect(-L * 0.6, -H, L * 1.2, H * 1.2);
+  ctx.restore();
+}
+
+// Draw a fish centred at (x, y), facing right, `size` = body length in px.
+// flip = -1 faces left. alpha < 1 makes an underwater shadow.
+export function drawFish(ctx, sp, x, y, size, wig, flip = 1, alpha = 1, tilt = 0) {
+  const L = size, H = size * (sp.shape === 'eel' ? 0.3 : sp.shape === 'flat' ? 0.52 : 0.46);
+  ctx.save();
+  ctx.translate(x, y); ctx.rotate(tilt); ctx.scale(flip, 1);
+  ctx.globalAlpha = alpha;
+  tailFin(ctx, sp, L, H, wig);
+  // dorsal fin
+  ctx.fillStyle = sp.mark; ctx.globalAlpha = alpha * 0.8;
+  ctx.beginPath();
+  ctx.moveTo(-L * 0.18, -H * 0.72);
+  ctx.quadraticCurveTo(L * 0.02, -H * 1.28, L * 0.24, -H * 0.7);
+  ctx.quadraticCurveTo(L * 0.02, -H * 0.5, -L * 0.18, -H * 0.72);
+  ctx.fill(); ctx.globalAlpha = alpha;
+  bodyPath(ctx, sp.shape, L, H);
+  ctx.fillStyle = sp.body; ctx.fill();
+  paintPattern(ctx, sp, L, H);
+  // pectoral fin, rowing
+  ctx.fillStyle = sp.mark; ctx.globalAlpha = alpha * 0.75;
+  ctx.save(); ctx.translate(L * 0.12, H * 0.28); ctx.rotate(0.7 + Math.sin(wig * 1.4) * 0.35);
+  ctx.beginPath(); ctx.ellipse(0, H * 0.22, H * 0.16, H * 0.34, 0, 0, 7); ctx.fill();
+  ctx.restore(); ctx.globalAlpha = alpha;
+  // gill curve
+  ctx.strokeStyle = 'rgba(20,40,50,.35)'; ctx.lineWidth = Math.max(1.5, H * 0.05);
+  ctx.beginPath(); ctx.arc(L * 0.3, 0, H * 0.55, -1.1, 1.1); ctx.stroke();
+  // catfish whiskers with tiny bells
+  if (sp.shape === 'cat') {
+    ctx.strokeStyle = sp.mark; ctx.lineWidth = Math.max(1.5, H * 0.045);
+    for (const s of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(L * 0.48, s * H * 0.12);
+      ctx.quadraticCurveTo(L * 0.72, s * H * 0.3, L * 0.8, s * H * 0.55); ctx.stroke();
+      ctx.fillStyle = '#ffd166';
+      ctx.beginPath(); ctx.arc(L * 0.8, s * H * 0.55, H * 0.09, 0, 7); ctx.fill();
     }
   }
+  // eye + mouth
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(L * 0.36, -H * 0.22, H * 0.125, 0, 7); ctx.fill();
+  ctx.fillStyle = '#14242e';
+  ctx.beginPath(); ctx.arc(L * 0.39, -H * 0.22, H * 0.068, 0, 7); ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.beginPath(); ctx.arc(L * 0.415, -H * 0.26, H * 0.026, 0, 7); ctx.fill();
+  ctx.strokeStyle = 'rgba(20,40,50,.6)'; ctx.lineWidth = Math.max(1.5, H * 0.05);
+  ctx.beginPath(); ctx.arc(L * 0.5, H * 0.08, H * 0.13, 0.4, 2.2); ctx.stroke();
   ctx.restore();
+}
+
+// A plain silhouette for sonar shadows and unknown collection slots.
+export function drawFishShadow(ctx, sp, x, y, size, wig, flip = 1) {
+  drawFish(ctx, { ...sp, body:'#0b3d55', belly:'#0b3d55', mark:'#0b3d55', pattern:'plain' },
+           x, y, size, wig, flip, 0.5);
 }
