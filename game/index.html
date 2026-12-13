@@ -3,16 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Last Light Angler — one dusk at Mirrorwater</title>
+<title>Sunbreak Angler — one bright day on Mirrorwater</title>
 <style>
-  html, body { margin: 0; height: 100%; overflow: hidden; background: #0a1a26; }
-  #game { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
-  #status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  html, body { margin: 0; height: 100%; background: #0d2b3a; overflow: hidden; }
+  body { display: grid; place-items: center; font-family: Georgia, 'Times New Roman', serif; }
+  #lake { width: min(100vw, 177.78vh); aspect-ratio: 16 / 9; display: block;
+          box-shadow: 0 18px 70px rgba(0,0,0,.55); cursor: pointer; touch-action: none; }
 </style>
 </head>
 <body>
-<canvas id="game" width="1280" height="720" aria-label="Last Light Angler: cast, watch for the bite, and reel fish in by keeping line tension in the green"></canvas>
-<p id="status" role="status" aria-live="polite"></p>
-<script type="module" src="./src/main.js"></script>
+<canvas id="lake" width="1280" height="720" aria-label="Sunbreak Angler fishing game"></canvas>
+<script type="module" src="src/game-loop.js"></script>
 </body>
 </html>
